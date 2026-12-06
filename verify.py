@@ -1,10 +1,14 @@
 from html.parser import HTMLParser
+import json
 from pathlib import Path
 from urllib.parse import urlsplit
 
 dist=Path(__file__).resolve().parent/'dist'
 pages=list(dist.rglob('*.html'))
-assert len(pages)==11
+entries=json.loads((dist.parent/'src/writing/entries.json').read_text())
+assert len(pages)==12+len(entries)
+for entry in entries:
+    assert (dist/'writing'/(entry['slug']+'.html')).is_file()
 
 class Check(HTMLParser):
     def handle_starttag(self, tag, attrs):
@@ -27,4 +31,4 @@ for page in pages:
     assert checker.headings==1
     assert checker.resume == (page.name=='about.html')
 assert len(list((dist/'projects').glob('*.html')))==7
-print('Verified 11 documents, local links and assets, project routes, and résumé placement.')
+print('Verified all documents, local links and assets, project routes, and résumé placement.')

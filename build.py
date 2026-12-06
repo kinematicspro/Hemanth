@@ -1,4 +1,4 @@
-"""Build the eleven portfolio pages from the editable profile and templates."""
+"""Build the portfolio pages from the editable profile and templates."""
 from pathlib import Path
 from html import escape
 import json
@@ -9,7 +9,7 @@ SRC = ROOT / "src"
 profile = json.loads((SRC / "profile.json").read_text())
 projects = profile["projects"]
 chat = (SRC / "chat.html").read_text()
-links = {"Home": "index.html", "Projects": "projects.html", "About": "about.html", "Contact": "contact.html"}
+links = {"Home": "index.html", "Projects": "projects.html", "Case studies": "case-studies.html", "About": "about.html", "Contact": "contact.html"}
 brand = '<i data-i="orbit"></i>Hemanth<b>.</b>'
 
 def page(filename, section, title, description, body, slug=""):
@@ -55,3 +55,27 @@ for i,p in enumerate(projects):
 <section class="sec casestudy"><div class="story"><p class="eyebrow">ENGINEERING QUESTION</p><h2>{p["question"]}</h2><p>{p["problem"]}</p><h3>Inside the design</h3><p>{p["approach"]}</p><p>{p["detail"]}</p><ol class="flow">{steps}</ol><h3>Progress and outcomes</h3><p>{p["status"]}</p></div><aside class="caseinfo"><h3>Tools &amp; technologies</h3><div>{tags}</div><hr><h3>Explore this project</h3><button class="btn askproject"><i data-i="spark"></i>Discuss with Orbit</button></aside></section><section class="sec next"><a class="btn" href="../projects.html">All projects</a><a href="{next_project["slug"]}.html">Next project · <strong>{next_project["n"]}</strong></a></section>'''
     page('projects/'+p["slug"]+'.html','Projects',p["n"],p["d"],body,p["slug"])
 (OUT/"knowledge.js").write_text('const portfolio = '+json.dumps(profile,ensure_ascii=False,indent=2)+';\n')
+
+# The entry manifest sets the collection order for case studies and blog posts.
+entries = json.loads((SRC / "writing/entries.json").read_text())
+collection = title("ENGINEERING JOURNAL", "Case studies &amp; blogs",
+                   "Technical reviews and field notes on the hardware behind edge intelligence.")
+cards = []
+for entry in entries:
+    slug = entry["slug"]
+    name, kind, summary, image, alt = (escape(entry[key], quote=True) for key in
+                                       ("title", "type", "summary", "image", "image_alt"))
+    route = f"writing/{slug}.html"
+    cards.append(f'<a class="writing-feature" href="{route}"><img src="art/{image}" alt="{alt}"><div><p class="cat">{kind}</p><h2>{name}</h2><p>{summary}</p><span class="btn">Read {kind.lower()}</span></div></a>')
+    article = (SRC / "writing" / f"{slug}.html").read_text()
+    import re
+    headings = re.findall(r'<h2 id="([\w-]+)">([^<]+)</h2>', article)
+    contents = ''.join(f'<a href="#{anchor}">{heading}</a>' for anchor, heading in headings)
+    sidebar = f'<aside aria-label="Table of contents"><p class="eyebrow">ON THIS PAGE</p>{contents}</aside>' if contents else ''
+    body = f'''<section class="casehead"><div class="casewrap"><div><a class="crumb" href="../case-studies.html">Case studies &amp; blogs</a><p class="eyebrow">{kind} · V Hemanth</p><h1>{name}</h1><p class="lede">{summary}</p></div><div class="art"><img src="../art/{image}" alt="{alt}"></div></div></section><section class="sec reading">{sidebar}<article>{article}</article></section>'''
+    if 'class="array-demo"' in article:
+        body += '<script defer src="../array-demo.js"></script>'
+    page(route, "Case studies", entry["title"], entry["summary"], body)
+page("case-studies.html", "Case studies", "Case studies & blogs",
+     "Engineering case studies and blog posts by V Hemanth.",
+     collection + '<section class="sec collection" aria-label="Articles">' + ''.join(cards) + '</section>')

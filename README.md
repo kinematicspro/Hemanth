@@ -40,3 +40,9 @@ python verify.py
 ```
 
 The checks cover all eleven pages, local links and assets, project routing, and placement of the résumé link.
+
+## Adding a case study or blog post
+
+Add an object to `src/writing/entries.json`, copying the existing entry as a template. Set its type to `Case study` or `Blog post`. Give it a unique, lowercase hyphenated slug. Put its cover image in `dist/art/` and supply descriptive alt text.
+
+Write the article in `src/writing/<slug>.html` as an HTML fragment. A heading such as `<h2 id="findings">Findings</h2>` also creates a table-of-contents link. The manifest order determines the collection order. Run `python3 build.py` and `python3 verify.py` from the project folder, then deploy the updated site. To preview the export locally, run `python3 -m http.server 8000 --directory dist` and open http://localhost:8000.
